@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Cricket Scores & News</title>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🏏</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --accent: #f093fb;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            min-height: 100vh;
+            padding: 15px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+            padding: 20px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .last-updated {
+            margin: 10px 0;
+            font-size: 13px;
+            opacity: 0.8;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transition: transform 0.2s ease;
+        }
+        
+        .section:hover {
+            transform: translateY(-2px);
+        }
+        
+        .section-title {
+            color: var(--dark);
+            margin-bottom: 18px;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        
+        .match-card {
+            background: var(--light);
+            border-left: 4px solid var(--primary);
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .match-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+        
+        .match-card:hover::before {
+            left: 100%;
+        }
+        
+        .match-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .match-card.live {
+            border-left-color: var(--success);
+        }
+        
+        .match-card.completed {
+            border-left-color: var(--warning);
+        }
+        
+        .match-card.upcoming {
+            border-left-color: var(--accent);
+        }
+        
+        .match-title {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 6px;
+            font-size: 16px;
+        }
+        
+        .match-status {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .match-status.live {
+            color: var(--success);
+        }
+        
+        .match-status.completed {
+            color: var(--warning);
+        }
+        
+        .match-status.upcoming {
+            color: var(--accent);
+        }
+        
+        .news-item {
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s ease;
+        }
+        
+        .news-item:last-child {
+            border-bottom: none;
+        }
+        
+        .news-item:hover {
+            background: var(--light);
+            border-radius: 8px;
+        }
+        
+        .news-title {
+            font-weight: 500;
+            color: var(--dark);
+            text-decoration: none;
+            display: block;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        
+        .news-title:hover {
+            color: var(--primary);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .refresh-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            margin: 10px 0;
+        }
+        
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .error-message {
+            background: #fee;
+            border-left: 4px solid var(--danger);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            color: var(--danger);
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.7;
+            font-size: 13px;
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .section {
+                padding: 15px;
+            }
+            
+            .section-title {
+                font-size: 18px;
+            }
+            
+            .match-title {
+                font-size: 15px;
+            }
+            
+            .refresh-btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            .section {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+            
+            .match-card {
+                background: #4a5568;
+            }
+            
+            .match-title, .news-title {
+                color: #e2e8f0;
+            }
+            
+            .news-item {
+                border-bottom-color: #4a5568;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏏 Live Cricket Scores</h1>
+            <p>Real-time match updates & latest news</p>
+            <div class="last-updated">Last updated: <span id="lastUpdated">Loading...</span></div>
+            <button class="refresh-btn" onclick="loadData()">
+                🔄 Refresh Data
+            </button>
+            <div class="stats">
+                <div class="stat-item" id="matchesCount">Matches: 0</div>
+                <div class="stat-item" id="newsCount">News: 0</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">📊 Live Matches</h2>
+            <div id="matchesContainer">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Loading live matches...
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">📰 Latest Cricket News</h2>
+            <div id="newsContainer">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Loading cricket news...
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Automatically updated every 30 minutes</p>
+            <p>Powered by GitHub Actions & Python Scraping</p>
+        </div>
+    </div>
+
+    <script>
+        // Cricket data loader
+        class CricketDataLoader {
+            constructor() {
+                this.dataUrl = './cricket_data.json';
+                this.cacheBuster = true;
+            }
+            
+            async loadData() {
+                try {
+                    this.showLoading();
+                    
+                    const url = this.cacheBuster 
+                        ? `${this.dataUrl}?t=${new Date().getTime()}`
+                        : this.dataUrl;
+                    
+                    const response = await fetch(url);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    this.displayData(data);
+                    
+                } catch (error) {
+                    console.error('Error loading cricket data:', error);
+                    this.showError(error);
+                }
+            }
+            
+            showLoading() {
+                document.getElementById('matchesContainer').innerHTML = `
+                    <div class="loading">
+                        <div class="loading-spinner"></div>
+                        Loading live matches...
+                    </div>
+                `;
+                
+                document.getElementById('newsContainer').innerHTML = `
+                    <div class="loading">
+                        <div class="loading-spinner"></div>
+                        Loading cricket news...
+                    </div>
+                `;
+            }
+            
+            displayData(data) {
+                // Update last updated time
+                this.updateLastUpdated(data.last_updated);
+                
+                // Update stats
+                this.updateStats(data);
+                
+                // Display matches
+                this.displayMatches(data.live_matches || []);
+                
+                // Display news
+                this.displayNews(data.news || []);
+            }
+            
+            updateLastUpdated(timestamp) {
+                const lastUpdatedElement = document.getElementById('lastUpdated');
+                if (timestamp) {
+                    const date = new Date(timestamp);
+                    lastUpdatedElement.textContent = date.toLocaleString();
+                } else {
+                    lastUpdatedElement.textContent = 'Unknown';
+                }
+            }
+            
+            updateStats(data) {
+                document.getElementById('matchesCount').textContent = 
+                    `Matches: ${data.total_matches || data.live_matches?.length || 0}`;
+                document.getElementById('newsCount').textContent = 
+                    `News: ${data.total_news || data.news?.length || 0}`;
+            }
+            
+            displayMatches(matches) {
+                const container = document.getElementById('matchesContainer');
+                
+                if (!matches || matches.length === 0) {
+                    container.innerHTML = `
+                        <div class="loading">
+                            No live matches found. Next update in 30 minutes.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let matchesHTML = '';
+                
+                matches.forEach(match => {
+                    const statusClass = this.getStatusClass(match.status || match.title);
+                    const cardClass = this.getCardClass(match.status || match.title);
+                    
+                    matchesHTML += `
+                        <div class="match-card ${cardClass}">
+                            <div class="match-title">${this.escapeHtml(match.title)}</div>
+                            <div class="match-status ${statusClass}">${this.escapeHtml(match.status || 'Live')}</div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = matchesHTML;
+            }
+            
+            displayNews(newsItems) {
+                const container = document.getElementById('newsContainer');
+                
+                if (!newsItems || newsItems.length === 0) {
+                    container.innerHTML = `
+                        <div class="loading">
+                            No news available. Next update in 30 minutes.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let newsHTML = '';
+                
+                newsItems.forEach(news => {
+                    newsHTML += `
+                        <div class="news-item">
+                            <a href="${news.link || '#'}" target="_blank" rel="noopener" class="news-title">
+                                ${this.escapeHtml(news.title)}
+                            </a>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = newsHTML;
+            }
+            
+            getStatusClass(status) {
+                if (!status) return '';
+                
+                const statusLower = status.toLowerCase();
+                if (statusLower.includes('live') || statusLower.includes('inning')) return 'live';
+                if (statusLower.includes('complete') || statusLower.includes('finished') || statusLower.includes('won')) return 'completed';
+                if (statusLower.includes('upcoming') || statusLower.includes('preview')) return 'upcoming';
+                return 'live';
+            }
+            
+            getCardClass(status) {
+                if (!status) return '';
+                
+                const statusLower = status.toLowerCase();
+                if (statusLower.includes('live') || statusLower.includes('inning')) return 'live';
+                if (statusLower.includes('complete') || statusLower.includes('finished') || statusLower.includes('won')) return 'completed';
+                if (statusLower.includes('upcoming') || statusLower.includes('preview')) return 'upcoming';
+                return '';
+            }
+            
+            showError(error) {
+                const errorHTML = `
+                    <div class="error-message">
+                        <strong>Error loading data:</strong><br>
+                        ${this.escapeHtml(error.message)}<br>
+                        <small>Please try refreshing the page.</small>
+                    </div>
+                `;
+                
+                document.getElementById('matchesContainer').innerHTML = errorHTML;
+                document.getElementById('newsContainer').innerHTML = 
+                    '<div class="loading">Data unavailable due to error</div>';
+            }
+            
+            escapeHtml(unsafe) {
+                if (!unsafe) return '';
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+        }
+
+        // Initialize the data loader
+        const dataLoader = new CricketDataLoader();
+
+        // Global function for refresh button
+        function loadData() {
+            dataLoader.loadData();
+        }
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            
+            // Auto-refresh every 2 minutes
+            setInterval(loadData, 120000);
+            
+            // Add smooth scroll behavior
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        });
+
+        // Add service worker for offline support (optional enhancement)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                // You can add a service worker here for offline functionality
+                console.log('Service Worker support detected');
+            });
+        }
+    </script>
+</body>
+</html>
